@@ -18,7 +18,7 @@ public class ProductServiceClient
     {
         try
         {
-            var httpClient = _httpClientFactory.CreateClient("ProductService");
+            var httpClient = _httpClientFactory.CreateClient("ProductService"); //inter ser   vice communication
 
             var response = await httpClient.GetAsync(
                 $"api/products/{productId}");
