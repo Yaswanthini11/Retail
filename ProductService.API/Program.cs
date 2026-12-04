@@ -3,6 +3,7 @@ using ProductService.API.Services;
 using ProductServiceImplementation = ProductService.API.Services.ProductService;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddServiceDefaults();
 
 builder.Services.AddControllers();
 
@@ -12,6 +13,7 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddSingleton<IProductService, ProductServiceImplementation>();
 
 var app = builder.Build();
+app.MapDefaultEndpoints();
 
 if (app.Environment.IsDevelopment())
 {

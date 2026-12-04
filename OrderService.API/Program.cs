@@ -3,6 +3,7 @@ using OrderService.API.Clients;
 using OrderService.API.Services;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddServiceDefaults();
 
 builder.Services.AddControllers();
 
@@ -15,13 +16,15 @@ builder.Services.AddSingleton<
 
 builder.Services.AddHttpClient("ProductService", client =>
 {
-    client.BaseAddress = new Uri("http://localhost:5001/");
+    client.BaseAddress = new Uri("http://productservice");
     client.Timeout = TimeSpan.FromSeconds(5);
 });
 
 builder.Services.AddSingleton<ProductServiceClient>();
 
 var app = builder.Build();
+
+app.MapDefaultEndpoints();
 
 if (app.Environment.IsDevelopment())
 {

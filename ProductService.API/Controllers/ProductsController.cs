@@ -15,6 +15,18 @@ public class ProductsController : ControllerBase
         _productService = productService;
     }
 
+    [HttpGet("instance")]
+    public IActionResult GetInstance()
+    {
+        return Ok(new
+        {
+            MachineName = Environment.MachineName,
+            ProcessId = Environment.ProcessId,
+            LocalPort = HttpContext.Connection.LocalPort,
+            InstanceId = Environment.GetEnvironmentVariable("APP_INSTANCE_ID")
+        });
+    }
+
     [HttpGet]
     public ActionResult<IReadOnlyCollection<ProductResponse>> GetAll()
     {

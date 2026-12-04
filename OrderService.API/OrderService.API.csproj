@@ -15,4 +15,8 @@
     <Folder Include="Controllers\" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\RetailOrdering.ServiceDefaults\RetailOrdering.ServiceDefaults.csproj" />
+  </ItemGroup>
+
 </Project>
