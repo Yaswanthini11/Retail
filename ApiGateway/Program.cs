@@ -1,4 +1,3 @@
-
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
@@ -13,8 +12,6 @@ var app = builder.Build();
 
 app.MapDefaultEndpoints();
 
-// Enable reverse proxy routing
 app.MapReverseProxy();
 
 app.Run();
-

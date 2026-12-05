@@ -1,6 +1,8 @@
 
 using OrderService.API.Clients;
 using OrderService.API.DTOs;
+using OrderService.API.Messaging;
+using OrderService.API.Messaging.Events;
 using OrderService.API.Models;
 
 namespace OrderService.API.Services;
@@ -9,15 +11,20 @@ public class OrderService : IOrderService
 {
     private readonly object _lock = new();
 
+    private readonly OrderMessagePublisher _messagePublisher;
+
     private readonly List<Order> _orders = [];
 
     private readonly ProductServiceClient _productServiceClient;
 
     private int _nextId = 1;
 
-    public OrderService(ProductServiceClient productServiceClient)
+    public OrderService(
+    ProductServiceClient productServiceClient,
+    OrderMessagePublisher messagePublisher)
     {
         _productServiceClient = productServiceClient;
+        _messagePublisher = messagePublisher;
     }
 
     public IReadOnlyCollection<OrderResponse> GetAll()
@@ -38,29 +45,32 @@ public class OrderService : IOrderService
         }
     }
 
+
     public async Task<OrderResponse> CreateAsync(CreateOrderRequest request)
     {
         // Step 1: Get product details from ProductService
-        var product = await _productServiceClient.GetProductByIdAsync(request.ProductId);
+        var product = await _productServiceClient.GetProductByIdAsync(
+            request.ProductId);
 
-        // Step 2: Check whether product exists
+        // Step 2: Validate product
         if (product is null)
         {
             throw new KeyNotFoundException(
                 $"Product with ID {request.ProductId} was not found.");
         }
 
-        // Step 3: Check whether product is active
         if (!product.IsActive)
         {
             throw new InvalidOperationException(
                 $"Product '{product.Name}' is currently inactive.");
         }
 
-        // Step 4: Create order using trusted product details
+        // Step 3: Create and store order
+        Order order;
+
         lock (_lock)
         {
-            var order = new Order
+            order = new Order
             {
                 Id = _nextId++,
                 ProductId = product.Id,
@@ -73,10 +83,25 @@ public class OrderService : IOrderService
             };
 
             _orders.Add(order);
-
-            return MapToResponse(order);
         }
+
+        // Step 4: Publish event outside the lock
+        var orderCreated = new OrderCreated(
+            order.Id,
+            order.ProductId,
+            order.ProductName,
+            order.UnitPrice,
+            order.Quantity,
+            order.TotalAmount,
+            order.OrderDate
+        );
+
+        await _messagePublisher.PublishOrderCreatedAsync(orderCreated);
+
+        // Step 5: Return response
+        return MapToResponse(order);
     }
+
 
     public bool UpdateStatus(int id, UpdateOrderStatusRequest request)
     {
